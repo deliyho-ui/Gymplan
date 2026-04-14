@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid Athlete - אימוני כוח וריצה</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX compilation in browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700;800&display=swap');
+        
+        body {
+            font-family: 'Assistant', sans-serif;
+            background-color: #020617; /* slate-950 */
+            color: white;
+        }
+
+        .pb-safe {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Inline SVG Icons (Replacing Lucide for stability) ---
+        const Icon = ({ children, size = 24, className = "" }) => (
+          <svg 
+            xmlns="http://www.w3.org/2000/svg" 
+            width={size} 
+            height={size} 
+            viewBox="0 0 24 24" 
+            fill="none" 
+            stroke="currentColor" 
+            strokeWidth="2" 
+            strokeLinecap="round" 
+            strokeLinejoin="round" 
+            className={className}
+          >
+            {children}
+          </svg>
+        );
+
+        const Dumbbell = (props) => (
+          <Icon {...props}><path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.767a2 2 0 1 1-2.829-2.828l-1.767 1.767a2 2 0 1 1-2.829-2.828l1.767-1.767a2 2 0 1 1-2.829-2.828l1.767-1.767a2 2 0 1 1 2.829 2.828l1.767-1.767a2 2 0 1 1 2.829 2.828l1.767-1.767a2 2 0 1 1 2.829 2.828l-1.767 1.767a2 2 0 1 1 2.829 2.828z"/></Icon>
+        );
+
+        const Activity = (props) => (
+          <Icon {...props}><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></Icon>
+        );
+
+        const Calendar = (props) => (
+          <Icon {...props}><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></Icon>
+        );
+
+        const Apple = (props) => (
+          <Icon {...props}><path d="M12 20.94c1.5 0 2.75 1.06 4 1.06 3 0 6-8 6-12.22A4.91 4.91 0 0 0 17 5c-2.22 0-4 1.44-5 2-1-.56-2.78-2-5-2a4.9 4.9 0 0 0-5 4.78C2 14 5 22 8 22c1.25 0 2.5-1.06 4-1.06Z"/><path d="M10 2c1 .5 2 2 2 5"/></Icon>
+        );
+
+        const Timer = (props) => (
+          <Icon {...props}><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="12" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></Icon>
+        );
+
+        const Trophy = (props) => (
+          <Icon {...props}><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></Icon>
+        );
+
+        const CheckCircle = (props) => (
+          <Icon {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></Icon>
+        );
+
+        const ChevronLeft = (props) => (
+          <Icon {...props}><path d="m15 18-6-6 6-6"/></Icon>
+        );
+
+        const Info = (props) => (
+          <Icon {...props}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="16" y2="12"/><line x1="12" x2="12.01" y1="8" y2="8"/></Icon>
+        );
+
+        const HeartPulse = (props) => (
+          <Icon {...props}><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/><path d="M3.22 12H9.5l.5-1 2 4.5 2-7 1.5 3.5h5.27"/></Icon>
+        );
+
+        const Flame = (props) => (
+          <Icon {...props}><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></Icon>
+        );
+
+        // --- Data Models ---
+        const weeklySchedule = [
+          { day: 'ראשון', type: 'run', title: 'ריצה קלה + מתגברות', desc: '35-45 דק׳ + 5x30שנ מתגברות' },
+          { day: 'שני', type: 'strength', title: 'אימון כוח 1', desc: 'פלג גוף עליון (כוח מקסימלי)' },
+          { day: 'שלישי', type: 'run', title: 'ריצת פארטלק', desc: '5 * 2:30 מהיר / 3:00 איטי' },
+          { day: 'רביעי', type: 'hybrid', title: 'ריצת שחרור + כוח 2', desc: '20-30 דק׳ שחרור + רגליים מבוקר' },
+          { day: 'חמישי', type: 'rest', title: 'מנוחה מלאה', desc: 'קריטי להתאוששות גיד הברך' },
+          { day: 'שישי', type: 'run', title: 'ריצת נפח', desc: '11-14 ק"מ קצב נוח' },
+          { day: 'שבת', type: 'strength', title: 'אימון כוח 3', desc: 'גוף שלם (נפח וכוח)' },
+        ];
+
+        const workouts = {
+          1: {
+            id: 1,
+            title: 'אימון 1: פלג גוף עליון (כוח)',
+            duration: '60 דק׳',
+            focus: 'כוח מקסימלי',
+            exercises: [
+              { id: 'w1_1', name: 'בנץ׳ פרס כנגד מוט', sets: 5, reps: '5', rest: 90, note: 'סופר-סט עם מתח', isSuperSet: true },
+              { id: 'w1_2', name: 'עליות מתח עם משקל', sets: 5, reps: '5', rest: 90, note: 'סופר-סט עם בנץ׳', isSuperSet: true },
+              { id: 'w1_3', name: 'לחיצת כתפיים בישיבה (DB OHP)', sets: 3, reps: '8-10', rest: 60, note: 'שליטה בירידה' },
+              { id: 'w1_4', name: 'חתירה בהטיית גו (DB Row)', sets: 3, reps: '8-10', rest: 60, note: 'לכל יד' },
+              { id: 'w1_5', name: 'פלאנק עם תוספת משקל', sets: 3, reps: '45-60 שנ׳', rest: 60, note: 'על הגב' }
+            ]
+          },
+          2: {
+            id: 2,
+            title: 'אימון 2: רגליים (טמפו ושיקום)',
+            duration: '50 דק׳',
+            focus: 'היפרטרופיה מבוקרת',
+            exercises: [
+              { id: 'w2_1', name: 'סקוואט עם מוט (טמפו 3-1-1)', sets: 3, reps: '6-8', rest: 120, note: 'ירידה 3 שנ׳, עצירה 1 שנ׳' },
+              { id: 'w2_2', name: 'דדליפט רומני (RDL)', sets: 3, reps: '8-10', rest: 90, note: 'מתיחה חזקה בהמסטרינגס' },
+              { id: 'w2_3', name: 'ספליט סקוואט בולגרי', sets: 3, reps: '8-10', rest: 60, note: 'לכל רגל. לשמור על ברך יציבה' },
+              { id: 'w2_4', name: 'כפיפת ברכיים במכונה', sets: 3, reps: '10-12', rest: 60, note: 'כיווץ חזק בסוף התנועה' },
+              { id: 'w2_5', name: 'הרמת עקבים לתאומים', sets: 3, reps: '15', rest: 60, note: 'תנועה מלאה ומבוקרת' }
+            ]
+          },
+          3: {
+            id: 3,
+            title: 'אימון 3: גוף שלם (נפח וכוח)',
+            duration: '60 דק׳',
+            focus: 'השלמת נפח',
+            exercises: [
+              { id: 'w3_1', name: 'דדליפט קלאסי', sets: 1, reps: '5', rest: 180, note: 'סט עבודה אחד כבד! (אחרי 2 חימום)' },
+              { id: 'w3_2', name: 'בנץ׳ פרס משקולות שיפוע חיובי', sets: 3, reps: '8-10', rest: 90, note: 'דגש על חזה עליון' },
+              { id: 'w3_3', name: 'משיכת פולי עליון / חתירה', sets: 3, reps: '10-12', rest: 90, note: 'לכווץ שכמות' },
+              { id: 'w3_4', name: 'לחיצת רגליים במכונה', sets: 3, reps: '10-12', rest: 90, note: 'נפח בלי עומס על הגב התחתון' },
+              { id: 'w3_5', name: 'סופר-סט: כפיפת + פשיטת מרפקים', sets: 3, reps: '12-15', rest: 60, note: 'ברצף ללא מנוחה ביניהם', isSuperSet: true },
+              { id: 'w3_6', name: 'הרמות רגליים בתלייה', sets: 3, reps: '10-12', rest: 60, note: 'שליטה בבטן' }
+            ]
+          }
+        };
+
+        const rehabProtocol = [
+          { name: 'Wall Sit / Spanish Squat', reps: '3 סטים של 45 שניות', desc: 'זווית ללא כאב, משכך דלקת בגיד.' },
+          { name: 'TKE עם גומייה', reps: '2 סטים, 15 חזרות לרגל', desc: 'כיווץ ה-VMO (השריר מעל הברך).' },
+          { name: 'Band Lateral Walks', reps: '2 סטים, 15 צעדים לכל צד', desc: 'הליכת צד להפעלת הישבן (מונע קריסה).' }
+        ];
+
+        function App() {
+          const [activeTab, setActiveTab] = useState('dashboard');
+          const [activeWorkout, setActiveWorkout] = useState(null);
+          const [timeLeft, setTimeLeft] = useState(0);
+          const [timerActive, setTimerActive] = useState(false);
+
+          useEffect(() => {
+            let interval = null;
+            if (timerActive && timeLeft > 0) {
+              interval = setInterval(() => {
+                setTimeLeft(time => time - 1);
+              }, 1000);
+            } else if (timeLeft === 0) {
+              setTimerActive(false);
+              clearInterval(interval);
+            }
+            return () => clearInterval(interval);
+          }, [timerActive, timeLeft]);
+
+          const startRestTimer = (seconds) => {
+            setTimeLeft(seconds);
+            setTimerActive(true);
+          };
+
+          const formatTime = (seconds) => {
+            const m = Math.floor(seconds / 60);
+            const s = seconds % 60;
+            return `${m}:${s < 10 ? '0' : ''}${s}`;
+          };
+
+          const ProgressBar = ({ label, current, target, unit }) => {
+            const progress = Math.min(100, Math.max(0, (current / target) * 100));
+            return (
+              <div className="mb-4 text-right">
+                <div className="flex justify-between text-sm font-medium mb-1 text-slate-300">
+                  <span className="text-emerald-400">{current}{unit} / {target}{unit}</span>
+                  <span>{label}</span>
+                </div>
+                <div className="w-full bg-slate-700 rounded-full h-2.5">
+                  <div className="bg-gradient-to-l from-emerald-400 to-blue-500 h-2.5 rounded-full transition-all duration-1000" style={{ width: `${progress}%` }}></div>
+                </div>
+              </div>
+            );
+          };
+
+          const Dashboard = () => (
+            <div className="space-y-6">
+              <header className="bg-slate-800 rounded-2xl p-6 shadow-lg border border-slate-700 relative overflow-hidden text-right">
+                <div className="absolute top-0 left-0 p-3 opacity-10">
+                  <Trophy size={100} />
+                </div>
+                <h2 className="text-2xl font-bold text-white mb-1 relative z-10">היברידי וממוקד 🎯</h2>
+                <p className="text-slate-400 mb-6 relative z-10">בניית מסת שריר במקביל ל-4 ריצות בשבוע.</p>
+                
+                <div className="bg-slate-900/50 rounded-xl p-4 border border-slate-700/50 backdrop-blur-sm relative z-10">
+                  <h3 className="font-semibold text-slate-200 mb-4 flex items-center justify-end gap-2">
+                    <span className="order-1">יעדי כוח מרכזיים</span>
+                    <Flame className="text-orange-500 order-2" size={18} />
+                  </h3>
+                  <ProgressBar label="בנץ׳ פרס (5 חזרות)" current={75} target={85} unit=" ק״ג" />
+                  <ProgressBar label="מתח עם משקל (5 חזרות)" current={15} target={25} unit=" ק״ג" />
+                </div>
+              </header>
+
+              <div className="grid grid-cols-2 gap-4">
+                <button onClick={() => setActiveTab('schedule')} className="bg-gradient-to-br from-emerald-600 to-emerald-800 rounded-2xl p-4 shadow-lg text-right hover:scale-[1.02] transition-transform">
+                  <Activity className="text-emerald-200 mb-2" size={28} />
+                  <h3 className="text-lg font-bold text-white">לו״ז שבועי</h3>
+                  <p className="text-emerald-200 text-sm">שילוב ריצה וכוח</p>
+                </button>
+                <button onClick={() => setActiveTab('workouts')} className="bg-gradient-to-br from-blue-600 to-blue-800 rounded-2xl p-4 shadow-lg text-right hover:scale-[1.02] transition-transform">
+                  <Dumbbell className="text-blue-200 mb-2" size={28} />
+                  <h3 className="text-lg font-bold text-white">אימוני כוח</h3>
+                  <p className="text-blue-200 text-sm">3 אימונים שבועיים</p>
+                </button>
+              </div>
+
+              <div className="bg-slate-800 rounded-2xl p-5 border border-slate-700 shadow-lg text-right">
+                <h3 className="font-bold text-white mb-3 flex items-center justify-end gap-2">
+                  <span className="order-1">רוטינת ברך (חימום)</span>
+                  <HeartPulse className="text-rose-500 order-2" size={20} />
+                </h3>
+                <ul className="space-y-3">
+                  {rehabProtocol.map((item, idx) => (
+                    <li key={idx} className="bg-slate-700/50 p-3 rounded-lg flex flex-col">
+                      <span className="font-semibold text-blue-300">{item.name}</span>
+                      <span className="text-sm text-slate-300">{item.reps}</span>
+                      <span className="text-xs text-slate-400 mt-1">{item.desc}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          );
+
+          const Schedule = () => (
+            <div className="space-y-4">
+              <h2 className="text-xl font-bold text-white mb-4 flex items-center justify-end gap-2">
+                <span className="order-1">פריסת עומסים שבועית</span>
+                <Calendar className="text-blue-400 order-2" />
+              </h2>
+              <div className="space-y-3">
+                {weeklySchedule.map((day, idx) => (
+                  <div key={idx} className={`p-4 rounded-xl border flex gap-4 items-center ${
+                    day.type === 'run' ? 'bg-slate-800/80 border-emerald-500/30' :
+                    day.type === 'strength' ? 'bg-slate-800/80 border-blue-500/30' :
+                    day.type === 'hybrid' ? 'bg-gradient-to-r from-slate-800 to-slate-800 border-purple-500/30' :
+                    'bg-slate-800/50 border-slate-700 opacity-80'
+                  }`}>
+                    <div className={`p-3 rounded-full order-last ${
+                      day.type === 'run' ? 'bg-emerald-500/20 text-emerald-400' :
+                      day.type === 'strength' ? 'bg-blue-500/20 text-blue-400' :
+                      day.type === 'hybrid' ? 'bg-purple-500/20 text-purple-400' :
+                      'bg-slate-700 text-slate-400'
+                    }`}>
+                      {day.type === 'run' ? <Activity size={20} /> : 
+                       day.type === 'strength' ? <Dumbbell size={20} /> :
+                       day.type === 'hybrid' ? <Activity size={20} /> : <HeartPulse size={20} />}
+                    </div>
+                    <div className="text-right flex-1">
+                      <div className="text-xs font-bold text-slate-400">{day.day}</div>
+                      <div className="font-semibold text-slate-100">{day.title}</div>
+                      <div className="text-sm text-slate-400">{day.desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+
+          const WorkoutsList = () => (
+            <div className="space-y-4">
+              <h2 className="text-xl font-bold text-white mb-4 flex items-center justify-end gap-2">
+                <span className="order-1">אימוני כוח</span>
+                <Dumbbell className="text-blue-400 order-2" />
+              </h2>
+              {Object.values(workouts).map(wo => (
+                <button 
+                  key={wo.id}
+                  onClick={() => setActiveWorkout(wo)}
+                  className="w-full bg-slate-800 border border-slate-700 rounded-2xl p-5 text-right hover:bg-slate-700/80 transition-colors shadow-lg flex flex-col gap-2"
+                >
+                  <div className="flex justify-between items-center w-full">
+                    <ChevronLeft className="text-slate-500" size={20} />
+                    <h3 className="font-bold text-lg text-white">{wo.title}</h3>
+                  </div>
+                  <div className="flex justify-end gap-4 text-sm text-slate-400 mt-2">
+                    <span className="flex items-center gap-1 order-2"><Timer size={14}/> {wo.duration}</span>
+                    <span className="flex items-center gap-1 order-1"><Info size={14}/> {wo.focus}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          );
+
+          const WorkoutRunner = ({ workout }) => {
+            const [completedSets, setCompletedSets] = useState({});
+
+            const toggleSet = (exId, setIndex, restTime) => {
+              const key = `${exId}-${setIndex}`;
+              const isCompleted = completedSets[key];
+              
+              setCompletedSets(prev => ({
+                ...prev,
+                [key]: !isCompleted
+              }));
+
+              if (!isCompleted && restTime) {
+                startRestTimer(restTime);
+              }
+            };
+
+            return (
+              <div className="space-y-6 pb-24 text-right">
+                <button onClick={() => setActiveWorkout(null)} className="flex items-center justify-end gap-2 text-blue-400 mb-2 w-full">
+                  <span>חזור לרשימה</span>
+                  <ChevronLeft size={20} className="rotate-180" />
+                </button>
+                
+                <header className="bg-blue-600 rounded-2xl p-6 shadow-lg shadow-blue-900/20">
+                  <h2 className="text-2xl font-bold text-white mb-2">{workout.title}</h2>
+                  <p className="text-blue-100 opacity-90">{workout.focus}</p>
+                </header>
+
+                <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex gap-3 flex-row-reverse">
+                  <Info className="text-amber-500 shrink-0" size={20} />
+                  <p className="text-sm text-amber-200">
+                    <strong>זכור:</strong> בצע חימום לברך (Spanish Squat, TKE).
+                  </p>
+                </div>
+
+                <div className="space-y-5">
+                  {workout.exercises.map((ex, idx) => (
+                    <div key={ex.id} className={`bg-slate-800 border rounded-xl p-5 shadow-sm ${ex.isSuperSet ? 'border-purple-500/50' : 'border-slate-700'}`}>
+                      <div className="flex justify-between items-start mb-3">
+                        <div className="text-left order-1">
+                          <span className="block font-bold text-blue-400">{ex.sets}x{ex.reps}</span>
+                          <span className="text-xs text-slate-500 flex items-center justify-end gap-1"><Timer size={12}/> {ex.rest}שנ׳</span>
+                        </div>
+                        <div className="order-2">
+                          <h4 className="font-bold text-lg text-slate-100 flex items-center justify-end gap-2">
+                            <span>{ex.name}</span>
+                            <span className="text-slate-500 text-sm">.{idx + 1}</span>
+                          </h4>
+                          {ex.note && <p className="text-sm text-slate-400 mt-1">{ex.note}</p>}
+                        </div>
+                      </div>
+                      
+                      <div className="flex justify-end gap-2 mt-4 flex-wrap">
+                        {Array.from({ length: ex.sets }).map((_, sIdx) => {
+                          const key = `${ex.id}-${sIdx}`;
+                          const isDone = completedSets[key];
+                          return (
+                            <button
+                              key={key}
+                              onClick={() => toggleSet(ex.id, sIdx, ex.rest)}
+                              className={`w-12 h-12 rounded-lg font-bold flex items-center justify-center transition-all ${
+                                isDone 
+                                  ? 'bg-emerald-500 text-white shadow-inner shadow-emerald-700/50 scale-95' 
+                                  : 'bg-slate-700 text-slate-300 border border-slate-600 hover:bg-slate-600'
+                              }`}
+                            >
+                              {isDone ? <CheckCircle size={20} /> : sIdx + 1}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          };
+
+          const Nutrition = () => (
+            <div className="space-y-4 text-right">
+              <h2 className="text-xl font-bold text-white mb-4 flex items-center justify-end gap-2">
+                <span className="order-1">תזונה והתאוששות</span>
+                <Apple className="text-rose-400 order-2" />
+              </h2>
+              <div className="grid grid-cols-1 gap-4">
+                <div className="bg-slate-800 p-5 rounded-xl border border-slate-700">
+                  <h3 className="font-bold text-emerald-400 mb-2 text-lg">קלוריות וגדילה</h3>
+                  <p className="text-slate-300 text-sm leading-relaxed">
+                    רצים 4 פעמים בשבוע? אתה זקוק ליותר דלק. תוודא שאתה ב**פלוס קלורי** כדי לבנות שריר ולתמוך בהתאוששות הגיד.
+                  </p>
+                </div>
+                <div className="bg-slate-800 p-5 rounded-xl border border-slate-700">
+                  <h3 className="font-bold text-blue-400 mb-2 text-lg">חלבון מוגבר</h3>
+                  <p className="text-slate-300 text-sm leading-relaxed">
+                    כוון ל-**2.0 גרם חלבון** לכל ק"ג משקל גוף. קריטי לתיקון רקמות אחרי אימונים היברידיים.
+                  </p>
+                </div>
+              </div>
+            </div>
+          );
+
+          return (
+            <div className="min-h-screen bg-slate-950 pb-20">
+              <main className="max-w-md mx-auto p-4 pt-8">
+                {activeWorkout ? (
+                  <WorkoutRunner workout={activeWorkout} />
+                ) : (
+                  <>
+                    {activeTab === 'dashboard' && <Dashboard />}
+                    {activeTab === 'schedule' && <Schedule />}
+                    {activeTab === 'workouts' && <WorkoutsList />}
+                    {activeTab === 'nutrition' && <Nutrition />}
+                  </>
+                )}
+              </main>
+
+              {timerActive && (
+                <div className="fixed bottom-24 left-1/2 -translate-x-1/2 bg-slate-800/95 backdrop-blur-md border border-slate-600 rounded-full px-6 py-3 shadow-2xl flex items-center gap-4 z-50 animate-pulse">
+                  <Timer className="text-blue-400" />
+                  <span className="text-3xl font-mono font-bold text-white tracking-wider">
+                    {formatTime(timeLeft)}
+                  </span>
+                  <button onClick={() => setTimerActive(false)} className="ml-2 text-sm text-slate-400 hover:text-white bg-slate-700 rounded-full px-3 py-1">
+                    דלג
+                  </button>
+                </div>
+              )}
+
+              {!activeWorkout && (
+                <nav className="fixed bottom-0 w-full bg-slate-900 border-t border-slate-800 flex justify-around p-3 pb-safe z-40">
+                  {[
+                    { id: 'nutrition', icon: Apple, label: 'תזונה' },
+                    { id: 'workouts', icon: Dumbbell, label: 'אימונים' },
+                    { id: 'schedule', icon: Calendar, label: 'לו״ז' },
+                    { id: 'dashboard', icon: Trophy, label: 'ראשי' }
+                  ].map(tab => (
+                    <button 
+                      key={tab.id}
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`flex flex-col items-center p-2 rounded-xl min-w-[64px] transition-all ${activeTab === tab.id ? 'text-blue-400 bg-blue-400/10' : 'text-slate-500 hover:text-slate-300'}`}
+                    >
+                      <tab.icon size={22} className="mb-1" />
+                      <span className="text-[10px] font-medium">{tab.label}</span>
+                    </button>
+                  ))}
+                </nav>
+              )}
+            </div>
+          );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
